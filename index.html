@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-color: #e0e5ec;
+            --shadow-light: #ffffff;
+            --shadow-dark: #a3b1c6;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+
+        .neumorphic {
+            background: var(--bg-color);
+            box-shadow: 9px 9px 16px var(--shadow-dark), 
+                        -9px -9px 16px var(--shadow-light);
+        }
+
+        .neumorphic-inset {
+            background: var(--bg-color);
+            box-shadow: inset 6px 6px 12px var(--shadow-dark), 
+                        inset -6px -6px 12px var(--shadow-light);
+        }
+
+        .btn-push {
+            transition: all 0.2s ease;
+        }
+
+        .btn-push:active {
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), 
+                        inset -4px -4px 8px var(--shadow-light);
+            transform: scale(0.98);
+        }
+
+        .operator {
+            color: #4b6cb7;
+            font-weight: 700;
+        }
+
+        .equal-btn {
+            background: linear-gradient(145deg, #6284ff, #4b6cb7);
+            color: white;
+            box-shadow: 4px 4px 10px rgba(75, 108, 183, 0.4);
+        }
+
+        .equal-btn:active {
+            background: #4b6cb7;
+        }
+
+        /* 계산 기록 애니메이션 */
+        #history-panel {
+            transition: max-height 0.3s ease-out;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        #history-panel.show {
+            max-height: 200px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="neumorphic w-full max-w-sm p-8 rounded-[40px]">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6 px-2">
+            <span class="text-gray-500 font-bold tracking-widest text-xs">CASIO-STYLE</span>
+            <button onclick="toggleHistory()" class="text-gray-400 hover:text-blue-500 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="clock" />
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- History Panel -->
+        <div id="history-panel" class="mb-4 text-right px-4 text-sm text-gray-500 space-y-1 border-b border-gray-300 pb-2">
+            <!-- Records will appear here -->
+        </div>
+
+        <!-- Display Area -->
+        <div class="neumorphic-inset rounded-2xl p-6 mb-8 text-right overflow-hidden">
+            <div id="prev-display" class="text-gray-400 text-sm h-5 mb-1"></div>
+            <div id="main-display" class="text-gray-700 text-4xl font-light truncate">0</div>
+        </div>
+
+        <!-- Keypad -->
+        <div class="grid grid-cols-4 gap-4">
+            <!-- Row 1 -->
+            <button onclick="reset()" class="btn-push neumorphic h-14 rounded-2xl text-red-500 font-bold">AC</button>
+            <button onclick="backspace()" class="btn-push neumorphic h-14 rounded-2xl text-gray-600">
+                <span class="text-lg">⌫</span>
+            </button>
+            <button onclick="setOperator('%')" class="btn-push neumorphic h-14 rounded-2xl operator">%</button>
+            <button onclick="setOperator('÷')" class="btn-push neumorphic h-14 rounded-2xl operator">÷</button>
+
+            <!-- Row 2 -->
+            <button onclick="addNumber('7')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">7</button>
+            <button onclick="addNumber('8')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">8</button>
+            <button onclick="addNumber('9')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">9</button>
+            <button onclick="setOperator('×')" class="btn-push neumorphic h-14 rounded-2xl operator">×</button>
+
+            <!-- Row 3 -->
+            <button onclick="addNumber('4')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">4</button>
+            <button onclick="addNumber('5')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">5</button>
+            <button onclick="addNumber('6')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">6</button>
+            <button onclick="setOperator('-')" class="btn-push neumorphic h-14 rounded-2xl operator">−</button>
+
+            <!-- Row 4 -->
+            <button onclick="addNumber('1')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">1</button>
+            <button onclick="addNumber('2')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">2</button>
+            <button onclick="addNumber('3')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">3</button>
+            <button onclick="setOperator('+')" class="btn-push neumorphic h-14 rounded-2xl operator">+</button>
+
+            <!-- Row 5 -->
+            <button onclick="addNumber('0')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold col-span-2">0</button>
+            <button onclick="addNumber('.')" class="btn-push neumorphic h-14 rounded-2xl text-gray-700 font-semibold">.</button>
+            <button onclick="calculate()" class="btn-push equal-btn h-14 rounded-2xl font-bold text-xl">=</button>
+        </div>
+    </div>
+
+    <script>
+        let currentInput = '0';
+        let previousInput = '';
+        let currentOp = null;
+        let shouldResetDisplay = false;
+        let history = [];
+
+        const mainDisplay = document.getElementById('main-display');
+        const prevDisplay = document.getElementById('prev-display');
+        const historyPanel = document.getElementById('history-panel');
+
+        function addNumber(num) {
+            if (currentInput === '0' || shouldResetDisplay) {
+                currentInput = num;
+                shouldResetDisplay = false;
+            } else {
+                if (num === '.' && currentInput.includes('.')) return;
+                currentInput += num;
+            }
+            updateUI();
+        }
+
+        function setOperator(op) {
+            if (currentOp !== null) calculate();
+            previousInput = currentInput;
+            currentOp = op;
+            shouldResetDisplay = true;
+            updateUI();
+        }
+
+        function calculate() {
+            if (currentOp === null || shouldResetDisplay) return;
+
+            let result;
+            const prev = parseFloat(previousInput);
+            const curr = parseFloat(currentInput);
+
+            switch(currentOp) {
+                case '+': result = prev + curr; break;
+                case '-': result = prev - curr; break;
+                case '×': result = prev * curr; break;
+                case '÷': 
+                    if (curr === 0) {
+                        alert("0으로 나눌 수 없습니다.");
+                        reset();
+                        return;
+                    }
+                    result = prev / curr; 
+                    break;
+                case '%': result = prev % curr; break;
+                default: return;
+            }
+
+            // 부동소수점 오차 수정 (최대 10자리)
+            result = parseFloat(result.toFixed(10));
+            
+            // 기록 추가
+            const record = `${prev} ${currentOp} ${curr} = ${result}`;
+            addToHistory(record);
+
+            currentInput = result.toString();
+            currentOp = null;
+            previousInput = '';
+            shouldResetDisplay = true;
+            updateUI();
+        }
+
+        function reset() {
+            currentInput = '0';
+            previousInput = '';
+            currentOp = null;
+            shouldResetDisplay = false;
+            updateUI();
+        }
+
+        function backspace() {
+            if (shouldResetDisplay) return;
+            currentInput = currentInput.length > 1 ? currentInput.slice(0, -1) : '0';
+            updateUI();
+        }
+
+        function updateUI() {
+            mainDisplay.innerText = currentInput;
+            if (currentOp) {
+                prevDisplay.innerText = `${previousInput} ${currentOp}`;
+            } else {
+                prevDisplay.innerText = '';
+            }
+        }
+
+        function addToHistory(record) {
+            history.unshift(record);
+            if (history.length > 5) history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyPanel.innerHTML = history.map(item => `<div>${item}</div>`).join('');
+        }
+
+        function toggleHistory() {
+            historyPanel.classList.toggle('show');
+        }
+
+        // 키보드 지원
+        window.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') addNumber(e.key);
+            if (e.key === '.') addNumber('.');
+            if (e.key === 'Enter' || e.key === '=') calculate();
+            if (e.key === 'Backspace') backspace();
+            if (e.key === 'Escape') reset();
+            if (e.key === '+') setOperator('+');
+            if (e.key === '-') setOperator('-');
+            if (e.key === '*') setOperator('×');
+            if (e.key === '/') setOperator('÷');
+        });
+    </script>
+</body>
+</html>
